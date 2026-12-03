@@ -102,7 +102,7 @@ static void data_handler(nrfx_saadc_evt_t const *event)
  * Returns millivolts or a negative errno. */
 static int measure_vdd_mv(void)
 {
-	nrfx_saadc_channel_t channel = NRFX_SAADC_DEFAULT_CHANNEL_SE(NRF_SAADC_INPUT_VDD, 0);
+	nrfx_saadc_channel_t channel = NRFX_SAADC_DEFAULT_CHANNEL_SE(NRFX_ANALOG_INTERNAL_VDD, 0);
 	nrf_saadc_value_t code = 0;
 	int err;
 
@@ -138,7 +138,7 @@ static int measure_vdd_mv(void)
 static int configure_data_channel(void)
 {
 	nrfx_saadc_channel_t channel = NRFX_SAADC_DEFAULT_CHANNEL_SE(
-		NRF_SAADC_INPUT_AIN0 + DT_PROP(ANALOG_NODE, saadc_input), 0);
+		NRFX_ANALOG_EXTERNAL_AIN0 + DT_PROP(ANALOG_NODE, saadc_input), 0);
 	int err;
 
 	channel.channel_config.gain = NRF_SAADC_GAIN1_4;
