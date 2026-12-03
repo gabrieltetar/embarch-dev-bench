@@ -2,3 +2,15 @@ tests:
   embarch_dev_bench.dev_bench_log:
     platform_allow: native_sim
     tags: embarch_dev_bench
+  embarch_dev_bench.dev_bench_log.panic_with_sink:
+    platform_allow: native_sim
+    tags: embarch_dev_bench
+    extra_args: PANIC_CASE=with_sink
+  embarch_dev_bench.dev_bench_log.panic_without_sink:
+    platform_allow: native_sim
+    tags: embarch_dev_bench
+    extra_args: PANIC_CASE=without_sink
+  embarch_dev_bench.dev_bench_log.panic_over_backlog:
+    platform_allow: native_sim
+    tags: embarch_dev_bench
+    extra_args: PANIC_CASE=over_backlog
