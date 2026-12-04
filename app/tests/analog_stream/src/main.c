@@ -189,8 +189,8 @@ ZTEST(analog_stream, test_header_and_blocks_match_the_encoders_bytes)
 	zassert_equal(sink.len, sizeof(fixture_start_header) + 2U * BLOCK_1CH);
 	zassert_mem_equal(&sink.bytes[0], fixture_start_header, sizeof(fixture_start_header),
 			  "start header");
-	zassert_mem_equal(&sink.bytes[75], fixture_block_0, BLOCK_1CH, "block 0");
-	zassert_mem_equal(&sink.bytes[75 + BLOCK_1CH], fixture_block_1, BLOCK_1CH, "block 1");
+	zassert_mem_equal(&sink.bytes[ANALOG_START_HEADER_BYTES], fixture_block_0, BLOCK_1CH, "block 0");
+	zassert_mem_equal(&sink.bytes[ANALOG_START_HEADER_BYTES + BLOCK_1CH], fixture_block_1, BLOCK_1CH, "block 1");
 }
 
 ZTEST(analog_stream, test_two_channels_are_frame_interleaved_with_the_channel_count_in_the_header)
@@ -213,7 +213,7 @@ ZTEST(analog_stream, test_two_channels_are_frame_interleaved_with_the_channel_co
 	zassert_equal(stats.blocks_sent, 4U);
 	zassert_mem_equal(&sink.bytes[0], fixture_start_header_2ch,
 			  sizeof(fixture_start_header_2ch), "two-channel header");
-	zassert_mem_equal(&sink.bytes[75 + 3U * BLOCK_2CH], fixture_block_2ch, BLOCK_2CH,
+	zassert_mem_equal(&sink.bytes[ANALOG_START_HEADER_BYTES + 3U * BLOCK_2CH], fixture_block_2ch, BLOCK_2CH,
 			  "two-channel block");
 }
 
@@ -234,9 +234,9 @@ ZTEST(analog_stream, test_a_refused_block_is_lost_and_the_index_skips_it)
 
 	zassert_equal(stats.blocks_sent, 2U);
 	zassert_equal(stats.blocks_lost, 1U);
-	zassert_equal(sink.len, 75U + 2U * BLOCK_1CH);
-	zassert_equal(block_index(&sink.bytes[75]), 0U);
-	zassert_equal(block_index(&sink.bytes[75 + BLOCK_1CH]), 2U * ANALOG_SAMPLES_PER_BLOCK,
+	zassert_equal(sink.len, ANALOG_START_HEADER_BYTES + 2U * BLOCK_1CH);
+	zassert_equal(block_index(&sink.bytes[ANALOG_START_HEADER_BYTES]), 0U);
+	zassert_equal(block_index(&sink.bytes[ANALOG_START_HEADER_BYTES + BLOCK_1CH]), 2U * ANALOG_SAMPLES_PER_BLOCK,
 		      "the lost block leaves a gap of one block in the index");
 }
 
@@ -261,7 +261,7 @@ ZTEST(analog_stream, test_no_free_slot_drops_the_block_and_keeps_the_index)
 	zassert_equal(stats.blocks_lost, 2U);
 	zassert_equal(stats.blocks_sent, SLOTS + 1U);
 	/* The block after the two lost ones carries index 6 * 256. */
-	zassert_equal(block_index(&sink.bytes[75 + SLOTS * BLOCK_1CH]),
+	zassert_equal(block_index(&sink.bytes[ANALOG_START_HEADER_BYTES + SLOTS * BLOCK_1CH]),
 		      delivered * ANALOG_SAMPLES_PER_BLOCK);
 }
 
@@ -277,8 +277,8 @@ ZTEST(analog_stream, test_an_edge_after_the_block_waits_for_the_next_one)
 	deliver_1ch(0, 2U * BLOCK_CYCLES);
 	analog_stream_stop(&stats);
 
-	zassert_equal(sys_get_le32(&sink.bytes[75 + 8]), 0U, "no edge in the first block");
-	uint32_t word = sys_get_le32(&sink.bytes[75 + BLOCK_1CH + 8]);
+	zassert_equal(sys_get_le32(&sink.bytes[ANALOG_START_HEADER_BYTES + 8]), 0U, "no edge in the first block");
+	uint32_t word = sys_get_le32(&sink.bytes[ANALOG_START_HEADER_BYTES + BLOCK_1CH + 8]);
 
 	zassert_equal(word >> 16, 1U, "one edge in the second");
 	zassert_equal((word >> 8) & 1U, 1U, "high after it");
@@ -337,7 +337,8 @@ ZTEST(analog_stream, test_an_over_long_version_is_cut_to_its_field)
 
 	/* Sixteen bytes, no terminator: the decoder accepts a full field. */
 	zassert_mem_equal(&sink.bytes[55], "v1.0.0-12-gabcde", 16);
-	zassert_equal(sys_get_le32(&sink.bytes[71]), crc32_ieee(sink.bytes, 71), "header CRC");
+	zassert_equal(sys_get_le32(&sink.bytes[ANALOG_START_HEADER_BYTES - sizeof(uint32_t)]),
+		      crc32_ieee(sink.bytes, ANALOG_START_HEADER_BYTES - sizeof(uint32_t)), "header CRC");
 }
 
 ZTEST_SUITE(analog_stream, NULL, NULL, before, NULL, NULL);

@@ -23,7 +23,7 @@
 #define ANALOG_HEADER_IMAGE_VERSION_BYTES 16U
 
 /* The start header, CRC included. */
-#define ANALOG_START_HEADER_BYTES 75U
+#define ANALOG_START_HEADER_BYTES 77U
 
 /* One block of `channels` channels: magic, index and event word, the codes,
  * then the CRC. */

@@ -22,9 +22,7 @@
 
 LOG_MODULE_REGISTER(analog_stream, LOG_LEVEL_INF);
 
-/* "EAH1" and "EAB1" as written to the wire, interpreted as little-endian
- * u32 so sys_put_le32() emits them in reading order. */
-#define START_MAGIC 0x31484145U
+#define START_MAGIC_EAH2 0x32484145U
 #define BLOCK_MAGIC 0x31424145U
 
 /* Start header offsets (interfaces/analog.md). */
@@ -38,9 +36,11 @@ LOG_MODULE_REGISTER(analog_stream, LOG_LEVEL_INF);
 #define HDR_OFF_INPUT_NAME 15U
 #define HDR_OFF_BOARD (HDR_OFF_INPUT_NAME + ANALOG_HEADER_INPUT_NAME_BYTES)
 #define HDR_OFF_IMAGE_VERSION (HDR_OFF_BOARD + ANALOG_HEADER_BOARD_BYTES)
-#define HDR_OFF_CRC (HDR_OFF_IMAGE_VERSION + ANALOG_HEADER_IMAGE_VERSION_BYTES)
+#define HDR_OFF_SAMPLES_PER_BLOCK (HDR_OFF_IMAGE_VERSION + ANALOG_HEADER_IMAGE_VERSION_BYTES)
+#define HDR_OFF_CRC (HDR_OFF_SAMPLES_PER_BLOCK + sizeof(uint16_t))
 BUILD_ASSERT(HDR_OFF_CRC + sizeof(uint32_t) == ANALOG_START_HEADER_BYTES,
-	     "the start header is 75 bytes");
+	     "the EAH2 start header is 77 bytes");
+BUILD_ASSERT(ANALOG_SAMPLES_PER_BLOCK <= UINT16_MAX, "samples per block fits the header's u16");
 
 /* Block offsets. */
 #define BLK_OFF_INDEX 4U
@@ -102,11 +102,10 @@ static void put_text(uint8_t *field, size_t field_bytes, const char *src, const 
 	memcpy(field, src, len);
 }
 
-/* Builds the 75-byte start header for what the backend reported. */
 static void build_start_header(uint8_t *out, const struct analog_source_info *info)
 {
 	memset(out, 0, ANALOG_START_HEADER_BYTES);
-	sys_put_le32(START_MAGIC, out);
+	sys_put_le32(START_MAGIC_EAH2, out);
 	sys_put_le32(info->sample_rate_hz, &out[HDR_OFF_RATE]);
 	out[HDR_OFF_RESOLUTION] = info->resolution_bits;
 	out[HDR_OFF_GAIN_NUM] = info->gain_numerator;
@@ -119,6 +118,7 @@ static void build_start_header(uint8_t *out, const struct analog_source_info *in
 	put_text(&out[HDR_OFF_BOARD], ANALOG_HEADER_BOARD_BYTES, m_self.config.board, "board");
 	put_text(&out[HDR_OFF_IMAGE_VERSION], ANALOG_HEADER_IMAGE_VERSION_BYTES,
 		 m_self.config.image_version, "image version");
+	sys_put_le16(ANALOG_SAMPLES_PER_BLOCK, &out[HDR_OFF_SAMPLES_PER_BLOCK]);
 	sys_put_le32(crc32_ieee(out, HDR_OFF_CRC), &out[HDR_OFF_CRC]);
 }
 
